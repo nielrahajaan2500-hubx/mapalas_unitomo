@@ -95,8 +95,13 @@ RUN sed -i 's|<Directory /var/www/>|<Directory /var/www/html/public/>|' \
 
 
 # Apache rewrite
-RUN a2enmod rewrite
+# Apache configuration
+RUN a2dismod mpm_event mpm_worker || true \
+    && rm -f /etc/apache2/mods-enabled/mpm_event.* \
+    && rm -f /etc/apache2/mods-enabled/mpm_worker.* \
+    && a2enmod mpm_prefork \
+    && a2enmod rewrite
 
 
 # Railway PORT
-CMD ["bash", "-c", "sed -i \"s/^Listen .*/Listen ${PORT:-8080}/\" /etc/apache2/ports.conf && sed -i \"s/:80>/:${PORT:-8080}>/g\" /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
+CMD ["bash", "-c", "a2dismod mpm_event mpm_worker 2>/dev/null || true; rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork; sed -i \"s/^Listen .*/Listen ${PORT:-8080}/\" /etc/apache2/ports.conf; sed -i \"s/:80>/:${PORT:-8080}>/g\" /etc/apache2/sites-available/000-default.conf; apache2ctl -t; exec apache2-foreground"]
